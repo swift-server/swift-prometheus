@@ -1044,6 +1044,30 @@ final class HistogramTests: XCTestCase {
         }
     }
 
+    func testDurationHistogramWithNegativeSum() {
+        let client = PrometheusCollectorRegistry()
+        let histogram = client.makeDurationHistogram(
+            descriptor: MetricNameDescriptor(metricName: "foo"),
+            buckets: [.milliseconds(-1500), .milliseconds(100)]
+        )
+        histogram.recordNanoseconds(-250_000_000)  // -250ms
+
+        var buffer = [UInt8]()
+        client.emit(into: &buffer)
+        XCTAssertEqual(
+            String(decoding: buffer, as: Unicode.UTF8.self),
+            """
+            # TYPE foo histogram
+            foo_bucket{le="-1.5"} 0
+            foo_bucket{le="0.1"} 1
+            foo_bucket{le="+Inf"} 1
+            foo_sum -0.25
+            foo_count 1
+
+            """
+        )
+    }
+
     // MARK: - Helpers
 
     /// Generates the expected Prometheus exposition format string for a histogram with a single observation.

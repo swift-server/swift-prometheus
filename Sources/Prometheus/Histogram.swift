@@ -146,7 +146,8 @@ extension Histogram: PrometheusMetric {
 extension Duration: Bucketable {
     public var bucketRepresentation: String {
         let attos = String(unsafeUninitializedCapacity: 18) { buffer in
-            var num = self.components.attoseconds
+            // Seconds and attoseconds are both negative in a negative duration.
+            var num = self.components.attoseconds.magnitude
 
             var positions = 17
             var length: Int?
@@ -176,7 +177,8 @@ extension Duration: Bucketable {
 
             return length!
         }
-        return "\(self.components.seconds).\(attos)"
+        let sign = self < .zero ? "-" : ""
+        return "\(sign)\(self.components.seconds.magnitude).\(attos)"
     }
 }
 
